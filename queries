@@ -1,0 +1,106 @@
+/* ============================================================================
+   1. Orders Since Price Change (LEFT JOIN & Date Filtering)
+   Goal: Keep all orders on or after 2021-04-05 with customer name & country.
+         No orders may be missing.
+   ============================================================================ */
+SELECT 
+    o.order_id,
+    o.order_date,
+    o.sales,
+    c.first_name,
+    c.country
+FROM orders AS o
+LEFT JOIN customers AS c
+    ON o.customer_id = c.id
+WHERE o.order_date >= '2021-04-05'
+ORDER BY o.order_date ASC;
+
+
+/* ============================================================================
+   2. Find Unmatched Rows (LEFT JOIN + IS NULL)
+   Goal: Identify employees who have not handled any current orders.
+   ============================================================================ */
+SELECT 
+    e.EmployeeID, 
+    e.FirstName,
+    e.LastName,
+    e.Department,
+    e.Salary
+FROM Sales.Employees AS e
+LEFT JOIN Sales.Orders AS o
+    ON e.EmployeeID = o.SalesPersonID
+WHERE o.SalesPersonID IS NULL
+ORDER BY e.Salary DESC;
+
+
+/* ============================================================================
+   3. Combine Lists with Set Operators (UNION)
+   Goal: Deduplicated invite list of USA customers, Sales employees, and 
+         customers with at least one 'Delivered' order.
+   ============================================================================ */
+-- Group 1: Customers from the USA
+SELECT 
+    FirstName, 
+    LastName
+FROM Sales.Customers
+WHERE Country = 'USA'
+
+UNION
+
+-- Group 2: Employees in the Sales department
+SELECT 
+    FirstName, 
+    LastName
+FROM Sales.Employees
+WHERE Department = 'Sales'
+
+UNION
+
+-- Group 3: Customers with at least one 'Delivered' order
+SELECT 
+    c.FirstName, 
+    c.LastName
+FROM Sales.Customers AS c
+INNER JOIN Sales.Orders AS o
+    ON c.CustomerID = o.CustomerID
+WHERE o.OrderStatus = 'Delivered'
+
+ORDER BY FirstName;
+
+
+/* ============================================================================
+   4. Compare Lists (EXCEPT)
+   Goal: Find customer/product pairs bought this year but never in the archive.
+   ============================================================================ */
+SELECT 
+    o.CustomerID,
+    p.Product
+FROM Sales.Orders AS o
+INNER JOIN Sales.Products AS p
+    ON o.ProductID = p.ProductID
+
+EXCEPT
+
+SELECT 
+    a.CustomerID,
+    p.Product
+FROM Sales.OrdersArchive AS a
+INNER JOIN Sales.Products AS p
+    ON a.ProductID = p.ProductID
+
+ORDER BY CustomerID, Product;
+
+
+/* ============================================================================
+   5. Clean Extra Spaces in Customer Names (TRIM)
+   Goal: Find orders whose customer first_name has leading/trailing spaces.
+   ============================================================================ */
+SELECT 
+    o.order_id,
+    c.first_name, 
+    TRIM(c.first_name) AS clean_name
+FROM orders AS o
+INNER JOIN customers AS c
+    ON o.customer_id = c.id
+WHERE c.first_name != TRIM(c.first_name)
+ORDER BY o.order_id;
