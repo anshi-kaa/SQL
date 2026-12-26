@@ -1,1 +1,29 @@
 it indlcued union , union all , except 
+-- Group 1: Customers from the USA
+SELECT 
+    FirstName, 
+    LastName
+FROM Sales.Customers
+WHERE Country = 'USA'
+
+UNION
+
+-- Group 2: Employees in the Sales department
+SELECT 
+    FirstName, 
+    LastName
+FROM Sales.Employees
+WHERE Department = 'Sales'
+
+UNION
+
+-- Group 3: Customers with at least one 'Delivered' order
+SELECT 
+    c.FirstName, 
+    c.LastName
+FROM Sales.Customers AS c
+INNER JOIN Sales.Orders AS o
+    ON c.CustomerID = o.CustomerID
+WHERE o.OrderStatus = 'Delivered'
+
+ORDER BY FirstName;
