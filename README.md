@@ -2,7 +2,7 @@
 
 SQL queries I write while learning ^_^
 
-*## Queries Included
+## Queries Included
 
 1. **Orders Since Price Change (`LEFT JOIN`)** – Retrieves all orders on or after `2021-04-05` along with customer details without dropping unmatched orders.
 2. **Employees Without Orders (`LEFT JOIN` + `IS NULL`)** – Uses the anti-join pattern to find employees who haven't handled any current orders, sorted by highest salary.
