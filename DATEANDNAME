@@ -1,0 +1,73 @@
+# SQL Date & Time Functions (SQL Server)
+
+My notes while learning from a Udemy course.
+
+## Basics
+
+| Type | Example |
+|---|---|
+| DATE | `2025-08-20` (year, month, day) |
+| TIME | `18:55:45` (hour, minute, second) |
+| Date + time | `DATETIME2` in SQL Server; `TIMESTAMP` in Oracle, MySQL, PostgreSQL |
+
+## Function groups
+
+| Group | Functions |
+|---|---|
+| Part extraction | `DAY`, `MONTH`, `YEAR`, `DATEPART`, `DATENAME`, `DATETRUNC`, `EOMONTH` |
+| Format and casting | `FORMAT`, `CONVERT`, `CAST` |
+| Calculations (add, subtract) | `DATEADD`, `DATEDIFF` |
+| Validation | `ISDATE` |
+
+## Part extraction
+
+Examples use `CreationTime = '2025-08-20 18:55:45'`.
+
+| Function | Returns | Example | Result |
+|---|---|---|---|
+| `DAY(date)` | integer | `DAY(CreationTime)` | `20` |
+| `MONTH(date)` | integer | `MONTH(CreationTime)` | `8` |
+| `YEAR(date)` | integer | `YEAR(CreationTime)` | `2025` |
+| `DATEPART(part, date)` | integer | `DATEPART(quarter, CreationTime)` | `3` |
+| `DATENAME(part, date)` | string | `DATENAME(month, CreationTime)` | `August` |
+| `DATETRUNC(part, date)` | date/time | `DATETRUNC(minute, CreationTime)` | `2025-08-20 18:55:00` |
+| `EOMONTH(date)` | date | `EOMONTH(CreationTime)` | `2025-08-31` |
+
+`mm` is the short form of `month`. `DATETRUNC` needs SQL Server 2022 or later.
+
+**DATETRUNC rule:** parts below the chosen level are reset. Month and day reset to `01`, time resets to `00`.
+
+## Use cases
+
+Orders per year:
+
+```sql
+SELECT
+    YEAR(OrderDate) AS OrderYear,
+    COUNT(*) AS NrOfOrders
+FROM Sales.Orders
+GROUP BY YEAR(OrderDate)
+ORDER BY OrderYear;
+```
+
+Orders per month (keeps different years separate):
+
+```sql
+SELECT
+    DATETRUNC(month, CreationTime) AS OrderMonth,
+    COUNT(*) AS NrOfOrders
+FROM Sales.Orders
+GROUP BY DATETRUNC(month, CreationTime)
+ORDER BY OrderMonth;
+```
+
+Month names in calendar order (same month from all years is combined):
+
+```sql
+SELECT
+    DATENAME(month, OrderDate) AS OrderMonth,
+    COUNT(*) AS NrOfOrders
+FROM Sales.Orders
+GROUP BY DATENAME(month, OrderDate), MONTH(OrderDate)
+ORDER BY MONTH(OrderDate);
+```
