@@ -2,72 +2,77 @@
 
 My notes while learning from a Udemy course.
 
-## Basics
+## 1. What is a date and time?
 
-| Type | Example |
-|---|---|
-| DATE | `2025-08-20` (year, month, day) |
-| TIME | `18:55:45` (hour, minute, second) |
-| Date + time | `DATETIME2` in SQL Server; `TIMESTAMP` in Oracle, MySQL, PostgreSQL |
+`2025-08-20 18:55:45`
 
-## Function groups
+| Type | Stores | Example |
+|---|---|---|
+| `DATE` | Year, month, day | `2025-08-20` |
+| `TIME` | Hour, minute, second | `18:55:45` |
+| `DATETIME2` | Both | `2025-08-20 18:55:45` |
 
-| Group | Functions |
-|---|---|
-| Part extraction | `DAY`, `MONTH`, `YEAR`, `DATEPART`, `DATENAME`, `DATETRUNC`, `EOMONTH` |
-| Format and casting | `FORMAT`, `CONVERT`, `CAST` |
-| Calculations (add, subtract) | `DATEADD`, `DATEDIFF` |
-| Validation | `ISDATE` |
+## 2. Where do dates come from?
 
-## Part extraction
+- **A column:** `SELECT OrderDate FROM Sales.Orders`
+- **Typed by you:** `SELECT '2025-08-20'`
+- **Current date and time:** `SELECT GETDATE()`
 
-Examples use `CreationTime = '2025-08-20 18:55:45'`.
+## 3. Getting a part of a date
 
-| Function | Returns | Example | Result |
+```mermaid
+flowchart TD
+    A[Which Part?] --> B[Day, Month?]
+    A --> C[Year?]
+    A --> D[Other Parts?]
+    B --> E[Numeric?]
+    B --> F[Full Name?]
+    E --> G["DAY()  MONTH()"]
+    F --> H["DATENAME()"]
+    C --> I["YEAR()"]
+    D --> J["DATEPART()"]
+```
+
+In the examples below, `OrderDate` is `2025-08-20`.
+
+| Function | What it does | Example | Result |
 |---|---|---|---|
-| `DAY(date)` | integer | `DAY(CreationTime)` | `20` |
-| `MONTH(date)` | integer | `MONTH(CreationTime)` | `8` |
-| `YEAR(date)` | integer | `YEAR(CreationTime)` | `2025` |
-| `DATEPART(part, date)` | integer | `DATEPART(quarter, CreationTime)` | `3` |
-| `DATENAME(part, date)` | string | `DATENAME(month, CreationTime)` | `August` |
-| `DATETRUNC(part, date)` | date/time | `DATETRUNC(minute, CreationTime)` | `2025-08-20 18:55:00` |
-| `EOMONTH(date)` | date | `EOMONTH(CreationTime)` | `2025-08-31` |
+| `DAY` | Gets the day | `DAY(OrderDate)` | `20` |
+| `MONTH` | Gets the month | `MONTH(OrderDate)` | `8` |
+| `YEAR` | Gets the year | `YEAR(OrderDate)` | `2025` |
+| `DATEPART` | Any part, as a number | `DATEPART(quarter, OrderDate)` | `3` |
+| `DATENAME` | Any part, as text | `DATENAME(month, OrderDate)` | `August` |
+| `DATETRUNC` | Resets smaller parts | `DATETRUNC(month, OrderDate)` | `2025-08-01` |
+| `EOMONTH` | Last day of the month | `EOMONTH(OrderDate)` | `2025-08-31` |
 
-`mm` is the short form of `month`. `DATETRUNC` needs SQL Server 2022 or later.
+`DATETRUNC` needs SQL Server 2022 or later.
 
-**DATETRUNC rule:** parts below the chosen level are reset. Month and day reset to `01`, time resets to `00`.
+## 4. Changing how a date looks
 
-## Use cases
+- **Formatting** changes the style: `2025-08-20` → `20/08/2025`
+- **Casting** changes the data type: text → date
 
-Orders per year:
+| Function | Example | Result |
+|---|---|---|
+| `FORMAT` | `FORMAT(OrderDate, 'dd-MMM-yyyy')` | `20-Aug-2025` |
+| `CONVERT` | `CONVERT(VARCHAR, OrderDate, 103)` | `20/08/2025` |
+| `CAST` | `CAST('2025-08-20' AS DATE)` | `2025-08-20` as a date |
 
-```sql
-SELECT
-    YEAR(OrderDate) AS OrderYear,
-    COUNT(*) AS NrOfOrders
-FROM Sales.Orders
-GROUP BY YEAR(OrderDate)
-ORDER BY OrderYear;
-```
+Format letters: `dd` day, `MM` month, `yyyy` year. Small `mm` means minutes.
 
-Orders per month (keeps different years separate):
+## 5. Date calculations
 
-```sql
-SELECT
-    DATETRUNC(month, CreationTime) AS OrderMonth,
-    COUNT(*) AS NrOfOrders
-FROM Sales.Orders
-GROUP BY DATETRUNC(month, CreationTime)
-ORDER BY OrderMonth;
-```
+| Function | What it does | Example | Result |
+|---|---|---|---|
+| `DATEADD` | Adds time | `DATEADD(day, 5, OrderDate)` | `2025-08-25` |
+| `DATEADD` | Subtracts with a minus | `DATEADD(month, -1, OrderDate)` | `2025-07-20` |
+| `DATEDIFF` | Gap between two dates | `DATEDIFF(day, '2025-08-20', '2025-08-25')` | `5` |
 
-Month names in calendar order (same month from all years is combined):
+## 6. Checking a date
+
+`ISDATE` tells you whether text is a valid date. `1` means yes, `0` means no.
 
 ```sql
-SELECT
-    DATENAME(month, OrderDate) AS OrderMonth,
-    COUNT(*) AS NrOfOrders
-FROM Sales.Orders
-GROUP BY DATENAME(month, OrderDate), MONTH(OrderDate)
-ORDER BY MONTH(OrderDate);
+SELECT ISDATE('2025-08-20');  -- 1
+SELECT ISDATE('hello');       -- 0
 ```
